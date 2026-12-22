@@ -1,0 +1,293 @@
+/* ==========================================================
+   1. Design tokens
+   ========================================================== */
+:root {
+  --hot-pink: #ff3d9a;
+  --pink-soft: #ffd9ee;
+  --violet: #8b3dff;
+  --deep: #1a0533;
+  --night: #07010f;
+  --gold: #ffd36e;
+  --silver: #e8e2ff;
+  --metal: linear-gradient(120deg, #fff6d5, #ffd36e 30%, #fff 48%, #c9a2ff 70%, #ffd36e);
+  --glow-pink: 0 0 12px #ff3d9a, 0 0 36px rgba(255, 61, 154, .55);
+  --glow-violet: 0 0 14px #8b3dff, 0 0 44px rgba(139, 61, 255, .6);
+  --font-display: "Bagel Fat One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --font-body: "Quicksand", system-ui, sans-serif;
+  --font-hand: "Caveat", "Segoe Script", cursive;
+  --pad: clamp(12px, 4vw, 28px);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: var(--night); }
+body { font-family: var(--font-body); color: #fff; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+
+/* ==========================================================
+   2. Slide shell
+   Each slide is a column: titles / stage / cast / actions,
+   so characters can never cover the buttons.
+   ========================================================== */
+#app { position: fixed; inset: 0; }
+.slide {
+  position: absolute; inset: 0; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 52px) var(--pad) calc(env(safe-area-inset-bottom) + 14px);
+  opacity: 0; visibility: hidden; transform: scale(1.06);
+  transition: opacity .8s var(--ease), transform .8s var(--ease), visibility 0s .8s;
+}
+.slide.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity .8s var(--ease), transform .8s var(--ease); }
+
+.titles { text-align: center; position: relative; z-index: 3; flex: none; }
+h1, h2 { font-family: var(--font-display); font-weight: 400; line-height: 1.05; font-size: clamp(2rem, min(11vw, 7vh), 4.2rem); text-wrap: balance; text-shadow: 0 3px 0 #7a1fd1, var(--glow-pink); }
+.kicker { font-weight: 700; color: var(--gold); font-size: clamp(.95rem, 4.3vw, 1.25rem); margin: 4px 0; }
+.desc { font-size: clamp(.88rem, 3.8vw, 1.05rem); color: var(--silver); max-width: 32ch; margin-inline: auto; }
+.stage { position: relative; z-index: 4; width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.actions { flex: none; min-height: 60px; display: flex; align-items: center; z-index: 6; }
+
+/* Ticket-shaped CTA with a metallic rim */
+.cta { --cut: 14px; padding: 3px; background: var(--metal); background-size: 200% 100%;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 50%);
+  animation: rise .7s var(--ease) both, shimmer 3s linear infinite; }
+.cta > span { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 8px 34px;
+  clip-path: inherit; background: linear-gradient(180deg, #ff55a8, #d4197a); font-family: var(--font-display); font-size: 1.15rem; letter-spacing: .02em; }
+.cta:active > span { filter: brightness(1.2); }
+.cta:disabled { pointer-events: none; opacity: .65; }
+.switch > span { background: linear-gradient(180deg, #7b35e8, #43108f); }
+.knob { width: 34px; height: 18px; border-radius: 20px; background: var(--gold); position: relative; box-shadow: 0 0 10px var(--gold); }
+.knob::after { content: ""; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--deep); transition: right .3s; }
+.switch:disabled .knob { background: #555; box-shadow: none; }
+.switch:disabled .knob::after { right: 18px; }
+
+/* ==========================================================
+   3. Characters and asset fallbacks
+   ========================================================== */
+.asset { opacity: 0; }
+.asset.loaded { opacity: 1; }
+.asset.missing { display: none; }
+
+.cast { position: relative; z-index: 2; width: 100%; max-width: 640px; flex: 1 1 0; min-height: 70px; }
+.trio { display: flex; justify-content: center; align-items: flex-end; }
+.hero { position: relative; height: 100%; flex: 1; min-width: 0; animation: bob 4.5s ease-in-out infinite; }
+.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom center; filter: drop-shadow(0 0 10px rgba(255, 61, 154, .7)); }
+.hero.rumi { flex: 1.2; z-index: 1; animation-delay: -1.5s; }
+.hero.zoey { animation-delay: -3s; }
+/* Fallback: a name medallion (no artwork) */
+.hero.no-art::after { content: "✦\A" attr(data-name); white-space: pre; position: absolute; left: 50%; bottom: 12%; translate: -50% 0;
+  width: min(76px, 90%); aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center;
+  font: 700 .85rem/1.3 var(--font-body); background: radial-gradient(circle at 35% 30%, var(--hot-pink), #4b148f);
+  border: 2px solid var(--gold); box-shadow: var(--glow-violet); }
+
+/* ==========================================================
+   4. Slide 1: stage lights and envelope
+   ========================================================== */
+.s1 { background: radial-gradient(ellipse at 50% 55%, #b0207f 0%, #4d1294 45%, var(--deep) 100%); }
+.beams { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.beams i { position: absolute; top: -10%; left: 50%; width: 38vmax; height: 110%; transform-origin: top center;
+  background: linear-gradient(rgba(255, 190, 235, .35), transparent 80%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  translate: -50% 0; animation: sweep 7s ease-in-out infinite alternate; }
+.beams i:nth-child(2) { animation-delay: -2.3s; }
+.beams i:nth-child(3) { animation-delay: -4.6s; }
+
+.sticker { position: absolute; z-index: 1; font-family: var(--font-display); color: var(--deep); background: var(--gold);
+  border: 3px solid #fff; border-radius: 50%; width: 44px; height: 44px; display: grid; place-items: center;
+  box-shadow: 0 6px 14px rgba(0,0,0,.35); animation: bob 5s ease-in-out infinite; }
+.st-a { left: 14px; top: calc(env(safe-area-inset-top) + 10px); rotate: -14deg; }
+.st-b { right: 8px; top: 44%; background: var(--pink-soft); rotate: 12deg; animation-delay: -2s; }
+.st-c { left: -6px; top: 40%; width: auto; height: auto; padding: 4px 10px; border-radius: 6px; font-size: .75rem; rotate: -90deg; background: var(--metal); }
+
+.envelope-stage { flex: 1.5 1 0; min-height: 210px; justify-content: flex-end; padding-bottom: 4px; }
+.envelope { position: relative; width: min(76vw, 340px, 34vh); aspect-ratio: 3 / 2; perspective: 900px; filter: drop-shadow(0 22px 24px rgba(8, 0, 25, .6)); animation: float 3.6s ease-in-out infinite; }
+.envelope > * { position: absolute; }
+.env-back { inset: 0; border-radius: 8px; background: #7a2bc4; }
+.env-front { inset: 0; z-index: 3; border-radius: 8px;
+  background: linear-gradient(33deg, #f0469c 49.6%, transparent 50%), linear-gradient(-33deg, #e53a91 49.6%, transparent 50%), #ff66b0;
+  clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%); }
+.env-flap { left: 0; top: 0; width: 100%; height: 58%; z-index: 4; transform-origin: top; background: linear-gradient(#ff8cc6, #f9479f);
+  clip-path: polygon(0 0, 100% 0, 50% 100%); transition: transform .8s var(--ease), filter .8s; }
+.env-seal { z-index: 5; left: 50%; top: 56%; translate: -50% -50%; width: 19%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+  background: var(--metal); color: #7a1fd1; font-size: 1.5rem; box-shadow: 0 3px 8px rgba(0,0,0,.35); transition: opacity .3s, scale .3s; }
+.env-art { inset: 0; z-index: 6; width: 100%; height: 100%; object-fit: contain; transition: opacity .4s; }
+.envelope.has-art:not(.is-open) > :not(.env-art) { opacity: 0; }
+.letter { left: 6%; top: 8%; width: 88%; height: 84%; z-index: 2; transition: transform 1.2s var(--ease); }
+.letter-paper { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #4b148f; border-radius: 4px;
+  background: repeating-linear-gradient(transparent 0 22px, rgba(139, 61, 255, .13) 22px 23px), linear-gradient(160deg, #fffdf6, #fbeedd);
+  box-shadow: 0 8px 18px rgba(30, 0, 60, .35), inset 0 0 24px rgba(180, 130, 80, .18); }
+.letter-paper small { font-weight: 700; letter-spacing: .2em; font-size: .65rem; opacity: .6; }
+.letter-paper strong { font: 700 clamp(2.4rem, 13vw, 3.8rem)/1 var(--font-hand); color: #c4146f; }
+.letter-paper em { font-style: normal; color: var(--violet); }
+
+.envelope.is-open { animation: none; cursor: default; }
+.envelope.is-open .env-seal { opacity: 0; scale: 1.8; }
+.envelope.is-open .env-art { opacity: 0 !important; }
+.envelope.is-open .env-flap { transform: rotateX(180deg); filter: brightness(.75); }
+.envelope.flap-back .env-flap { z-index: 1; }
+.envelope.letter-up .letter { transform: translateY(-82%) rotate(-3deg); }
+.envelope.letter-out .letter { z-index: 7; transform: translateY(-48%) rotate(2deg) scale(1.08); }
+.envelope.letter-out .letter-paper { animation: paper 1s ease-out; }
+.hint { margin-top: 10px; font-weight: 700; font-size: .85rem; color: var(--pink-soft); animation: pulse 1.8s infinite; }
+.s1.opened .hint { visibility: hidden; }
+
+/* ==========================================================
+   5. Slide 2: secret
+   ========================================================== */
+.s2 { background: radial-gradient(circle at 50% 38%, #4c1b8c, #1c0640 50%, #0a0118); }
+.barrier { position: absolute; top: 34%; left: 50%; z-index: -1; }
+.barrier i { position: absolute; width: 80vmin; height: 80vmin; translate: -50% -50%; border-radius: 50%; border: 2px solid rgba(255, 90, 190, .55); box-shadow: var(--glow-violet), inset var(--glow-violet); animation: ring 6s ease-out infinite; }
+.barrier i:nth-child(2) { animation-delay: -2s; }
+.barrier i:nth-child(3) { animation-delay: -4s; }
+.s2 .titles { margin-top: 3vh; }
+.secret { flex: 1 1 0; }
+.secret .hero { position: absolute; height: 68%; width: 48%; }
+.secret .rumi { left: -13%; bottom: 22%; rotate: 16deg; }
+.secret .zoey { right: -13%; bottom: 22%; rotate: -16deg; }
+.secret .mira { left: 24%; width: 52%; bottom: -8px; height: 74%; }
+.shush { position: absolute; top: 4%; left: 50%; translate: -50% 0; font-family: var(--font-hand); font-size: 2.2rem; color: var(--gold); rotate: -8deg; animation: pulse 2.4s infinite; }
+
+/* ==========================================================
+   6. Slide 3: party and cinema frame
+   ========================================================== */
+.party-bg { background: linear-gradient(rgba(10, 0, 24, .72), rgba(10, 0, 24, .86)), url("../assets/images/party-background.png") center / cover,
+  radial-gradient(ellipse at 50% 45%, #45107c, #16032e 55%, var(--night)); background-color: var(--night); }
+.bunting { position: absolute; top: 0; left: 0; right: 0; height: 34px;
+  background: conic-gradient(from 150deg at 50% 100%, var(--hot-pink) 60deg, transparent 0) 0 0 / 34px 30px repeat-x;
+  scale: 1 -1; filter: drop-shadow(0 0 6px var(--hot-pink)); opacity: .9; }
+.balloons { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.balloons i { position: absolute; width: 46px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #ffc2e4, var(--hot-pink) 45%, #8a0f55); animation: bob 5s ease-in-out infinite; }
+.balloons i::after { content: ""; position: absolute; top: 100%; left: 50%; width: 1px; height: 70px; background: rgba(255,255,255,.4); }
+.balloons i:nth-child(even) { background: radial-gradient(circle at 32% 28%, #e0c9ff, var(--violet) 45%, #35107a); animation-delay: -2.5s; }
+.balloons i:nth-child(1) { left: -8px; top: 9%; } .balloons i:nth-child(2) { right: -6px; top: 13%; }
+.balloons i:nth-child(3) { left: 4%; top: 66%; } .balloons i:nth-child(4) { right: 3%; top: 62%; }
+.balloons i:nth-child(5) { left: 17%; top: 4%; scale: .6; } .balloons i:nth-child(6) { right: 18%; top: 6%; scale: .7; }
+.titles.small h2 { font-size: clamp(1.8rem, 8vw, 3rem); }
+.cinema-stage { flex: 0 0 auto; }
+.cinema { position: relative; padding: 14px; border-radius: 26px 8px 26px 8px; background: var(--metal); background-size: 200% 100%; box-shadow: var(--glow-pink), var(--glow-violet); animation: shimmer 6s linear infinite; }
+.cinema::before { content: ""; position: absolute; inset: 3px; border-radius: 22px 6px 22px 6px; border: 7px dotted #fff; opacity: .9; filter: drop-shadow(0 0 4px var(--hot-pink)); animation: pulse 1.4s infinite; }
+/* --ratio is set from the real video's dimensions by the script */
+.screen { --ratio: 1.7778; position: relative; width: min(calc(100vw - 2 * var(--pad) - 28px), 760px, calc(52vh * var(--ratio))); aspect-ratio: var(--ratio); background: #000; border-radius: 14px 4px 14px 4px; overflow: hidden; }
+.screen video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.s3.is-active .cinema-stage { animation: reveal 1.2s var(--ease) both; }
+.play-overlay, .fallback { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 10px; }
+.play-overlay { background: rgba(10, 0, 24, .55); font-family: var(--font-display); font-size: 1.3rem; }
+.fallback { background: linear-gradient(150deg, #3a0d6e, #150228); font-size: .82rem; }
+.fallback strong { font: 400 1.3rem var(--font-display); color: var(--gold); }
+.fallback button { border: 2px solid var(--hot-pink); border-radius: 6px; padding: 6px 16px; font-weight: 700; }
+
+/* ==========================================================
+   7. Slide 4: cake and knife
+   ========================================================== */
+.s4 { background: radial-gradient(ellipse at 50% 60%, #ff7cc0, #a33bd4 42%, #3a0c70 100%); }
+.cake-stage { flex: 1.8 1 0; min-height: 200px; container-type: size; }
+.cake-box { position: relative; width: min(94cqw, 92cqh, 460px); aspect-ratio: 5 / 4; }
+.cake-half, .cake-whole { position: absolute; inset: 0; transition: transform .9s var(--ease), opacity .6s; }
+.cake-half.left { clip-path: inset(-10% 50% -10% -10%); }
+.cake-half.right { clip-path: inset(-10% -10% -10% 50%); }
+.cake-half > *, .cake-whole > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+#cutZone { touch-action: none; margin-top: 8%; }
+.cake-interior { position: absolute; left: 34%; width: 32%; top: 31%; bottom: 13%; opacity: 0; border-radius: 10px;
+  background: repeating-linear-gradient(#f7c978 0 16%, #ff5fae 16% 21%, #f7c978 21% 36%, #fff3f9 36% 40%); box-shadow: inset 0 0 18px rgba(90, 20, 40, .55); transition: opacity .5s .2s; }
+.cake-cut-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; transition: opacity .8s .15s; }
+.cake-cut-art.loaded { opacity: 0; }
+.cut-line { position: absolute; left: calc(50% - 2px); top: 24%; width: 4px; height: 0; border-radius: 3px; background: #fff; box-shadow: 0 0 8px #fff, var(--glow-pink); z-index: 3; }
+.cake-box.is-cut .cake-half.left { transform: translateX(-9%) rotate(-3deg); }
+.cake-box.is-cut .cake-half.right { transform: translateX(9%) rotate(3deg); }
+.cake-box.is-cut .cake-interior { opacity: 1; }
+.cake-box.is-cut.has-cut-art .cake-cut-art { opacity: 1; }
+.cake-box.is-cut.has-cut-art .cake-half, .cake-box.is-cut.has-cut-art .cake-interior { opacity: 0; }
+.cake-box.is-cut .cut-line { opacity: 0; transition: opacity .5s; }
+
+/* The knife's tip rests at the cake's top edge (24% of the box) */
+.knife { position: absolute; z-index: 4; left: 50%; bottom: 76%; width: 64px; height: 46%; margin-left: -32px; display: flex; flex-direction: column; align-items: center; touch-action: none; cursor: grab; translate: 0 var(--drag, 0px); transition: opacity .5s; }
+.handle { flex: none; width: 20px; height: 38%; border-radius: 10px 10px 4px 4px; background: linear-gradient(90deg, #5a18b0, #b277ff, #4a1294); border-bottom: 6px solid var(--gold); }
+.blade { flex: 1; width: 26px; background: linear-gradient(90deg, #8f8aa8, #fff 45%, #c5c0da); clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 76%); }
+.knife:not(.is-dragging) .handle { animation: nudge 1.4s ease-in-out infinite; }
+.knife.is-dragging { cursor: grabbing; filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 18px var(--hot-pink)); }
+.cake-box.is-cut .knife { opacity: 0; pointer-events: none; }
+
+/* ==========================================================
+   8. Slide 5: wish
+   ========================================================== */
+.wish-titles { display: grid; width: 100%; min-height: 8.5rem; align-items: center; }
+.msg { grid-area: 1 / 1; opacity: 0; transform: translateY(18px) scale(.94); transition: opacity .9s, transform .9s var(--ease); }
+.msg.is-shown { opacity: 1; transform: none; }
+.msg-yes h2 { font-size: clamp(2.6rem, min(15vw, 9vh), 5.5rem); background: var(--metal); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 16px var(--hot-pink)); animation: shimmer 3s linear infinite; }
+.cake-glow { position: absolute; inset: -20%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 190, 90, .75), rgba(255, 90, 160, .25) 60%, transparent); opacity: 0; transition: opacity 1.8s; }
+.s5.wished .cake-glow { opacity: 1; animation: pulse 3s ease-in-out infinite; }
+/* Move --candle-base if your cake.png has its top surface elsewhere */
+.candles { --candle-base: 74%; position: absolute; left: 33%; right: 33%; bottom: var(--candle-base); height: 18%; display: flex; justify-content: space-between; align-items: flex-end; }
+.candles i { position: relative; width: 8px; height: 75%; border-radius: 3px; background: repeating-linear-gradient(45deg, #fff 0 5px, var(--hot-pink) 5px 10px); }
+.candles i:nth-child(odd) { height: 62%; }
+.candles i:nth-child(3) { height: 92%; }
+.candles i::before { content: ""; position: absolute; bottom: 100%; left: 50%; width: 1px; height: 5px; background: #333; }
+.candles b { position: absolute; bottom: calc(100% + 3px); left: 50%; width: 13px; height: 22px; margin-left: -6.5px; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%; background: radial-gradient(ellipse at 50% 75%, #fff 15%, #ffe066 45%, #ff8a1f 75%, transparent); box-shadow: 0 0 16px 5px rgba(255, 170, 50, .65); transform-origin: bottom; transform: scale(0); }
+.candles i.lit b { animation: ignite .4s ease-out both, flicker .5s .4s ease-in-out infinite alternate; }
+.celebrate .hero { opacity: .28; filter: saturate(.4); transition: opacity 1s, filter 1s; }
+.s5.wished .celebrate .hero { opacity: 1; filter: none; animation: dance 1.6s ease-in-out infinite; }
+.s5.wished .celebrate .rumi { animation-delay: -.5s; }
+.s5.wished .celebrate .zoey { animation-delay: -1s; }
+
+/* ==========================================================
+   9. Overlays, canvases, music button
+   ========================================================== */
+#sparkles, #fireworks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#sparkles { z-index: 5; }
+#fireworks { z-index: 12; }
+#blackout { position: fixed; inset: 0; z-index: 4; background: var(--night); opacity: 0; pointer-events: none; transition: opacity 1.6s ease-in; }
+#blackout i { position: absolute; top: 0; bottom: 0; width: 4px; opacity: 0; transition: opacity .8s; }
+#blackout i:first-child { left: 8%; background: var(--hot-pink); box-shadow: var(--glow-pink), 0 0 120px 40px rgba(255,61,154,.3); }
+#blackout i:last-child { right: 8%; background: var(--violet); box-shadow: var(--glow-violet), 0 0 120px 40px rgba(139,61,255,.35); }
+#blackout.dark { opacity: 1; pointer-events: auto; }
+#blackout.neon i { opacity: 1; animation: flickerOn .7s steps(2) 2; }
+.music { position: fixed; z-index: 20; top: calc(env(safe-area-inset-top) + 8px); right: 10px; width: 44px; height: 44px; border-radius: 50%; display: flex; justify-content: center; align-items: center; gap: 3px; background: rgba(26, 5, 51, .8); border: 2px solid var(--gold); box-shadow: var(--glow-violet); }
+.music span { width: 4px; height: 18px; border-radius: 2px; background: var(--hot-pink); animation: eq .8s ease-in-out infinite alternate; }
+.music span:nth-child(2) { animation-delay: -.3s; } .music span:nth-child(3) { animation-delay: -.55s; }
+.music[aria-pressed="false"] span { animation: none; height: 4px; }
+
+/* ==========================================================
+   10. Keyframes
+   ========================================================== */
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes bob { 50% { transform: translateY(-7px); } }
+@keyframes float { 50% { transform: translateY(-10px) rotate(-1.5deg); } }
+@keyframes paper { 30% { transform: rotate(-2deg) skewX(1.5deg); } 65% { transform: rotate(1deg) skewX(-.8deg); } }
+@keyframes pulse { 50% { opacity: .55; } }
+@keyframes sweep { from { transform: rotate(-32deg); } to { transform: rotate(32deg); } }
+@keyframes ring { from { transform: scale(.25); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes reveal { from { opacity: 0; transform: scale(.6); filter: brightness(3); } }
+@keyframes nudge { 50% { transform: translateY(6px); } }
+@keyframes ignite { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes flicker { from { transform: scale(1) rotate(-4deg); } to { transform: scale(.88, 1.12) rotate(4deg); } }
+@keyframes flickerOn { 50% { opacity: .2; } }
+@keyframes dance { 50% { transform: translateY(-14px) rotate(2.5deg); } }
+@keyframes eq { from { height: 5px; } }
+
+/* ==========================================================
+   11. Larger and short screens, reduced motion
+   ========================================================== */
+@media (min-width: 800px) {
+  .slide { padding-top: 40px; }
+  .cast { max-width: 820px; }
+  .secret .hero { width: 36%; }
+  .secret .rumi { left: -4%; } .secret .zoey { right: -4%; }
+}
+@media (max-height: 600px) {
+  .slide { padding-top: 44px; gap: 4px; }
+  .desc { font-size: .8rem; }
+  .cast { min-height: 40px; }
+  .envelope-stage { min-height: 170px; }
+  .envelope { width: min(56vw, 200px); }
+  .cake-stage { min-height: 150px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .cast, .st-b, .st-c { display: none; }
+  .stage { flex: 1 1 0; min-height: 0; }
+  .screen { width: min(70vw, calc(40vh * var(--ratio))); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; }
+  .candles i.lit b { transform: scale(1); }
+}
